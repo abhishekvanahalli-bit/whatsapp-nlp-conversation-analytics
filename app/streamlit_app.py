@@ -147,8 +147,8 @@ with st.sidebar:
         st.caption("The raw upload is not stored after the run. Only anonymised aggregate tables are held "
                    "in this session. Sender names, phone numbers, links and message text are not shown. "
                    "Words in the NLP tab may include names; single-message terms are hidden by default "
-                   "(a precaution, not complete PII detection). Only the bracketed WhatsApp .txt export "
-                   "format is supported; other export styles are not.")
+                   "(a precaution, not complete PII detection). Only the bracketed and the Android-style WhatsApp "
+                   ".txt export formats are supported; other export styles are not.")
 
 # -------------------------------------------------------------------- main ---
 if manager.last_error is not None:

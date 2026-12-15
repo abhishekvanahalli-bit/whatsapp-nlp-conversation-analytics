@@ -11,7 +11,9 @@ afterwards, whether the run succeeds or fails.
 Supported input: the bracketed WhatsApp export format the parser was validated
 on, "[M/D/YY, H:MM:SS AM/PM] Sender: message" (system lines "[...] - text" or
 "[...] text" without a sender, optional untimed first line, continuation lines,
-invisible marks before the bracket). Nothing else is claimed (docs/supported_formats.md).
+invisible marks before the bracket), and the Android style "M/D/YY, H:MM AM/PM - Sender: message"
+(12- or 24-hour clock, 2- or 4-digit year; fictional fixtures only). Nothing else is claimed
+(docs/supported_formats.md).
 Dates are read as Month/Day/Year (the parser's interpretation). When the date order
 cannot be determined from the data a warning says so; Day/Month exports are rejected.
 Timestamps are as recorded in the export and the time zone is unverified.
@@ -145,7 +147,8 @@ def post_validate(df, failures, config):
         raise UserFacingError(
             "unsupported_format",
             "This does not look like a supported WhatsApp export. Expected lines such as "
-            "'[M/D/YY, H:MM:SS AM/PM] Name: message'. Other export styles are not supported yet.")
+            "'[M/D/YY, H:MM:SS AM/PM] Name: message' or '3/10/25, 9:05 AM - Name: message'. "
+            "Other export styles are not supported yet.")
     date_parts = df.loc[stamped_mask, "date_str"].astype(str).str.split("/", expand=True)
     max_first, max_second = int(date_parts[0].astype(int).max()), int(date_parts[1].astype(int).max())
     if max_first > 12 and max_second > 12:
@@ -163,7 +166,7 @@ def post_validate(df, failures, config):
         raise UserFacingError(
             "dates_invalid",
             "Timestamps were found but none could be read. This app reads dates as Month/Day/Year "
-            "with a 12-hour clock (AM/PM).")
+            "with a 12-hour (AM/PM) or 24-hour clock.")
     if len(df) > config.max_parsed_rows:
         raise UserFacingError(
             "too_many_rows", f"The chat has more parsed rows than the configured limit "
