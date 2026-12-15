@@ -24,6 +24,8 @@ class AppConfig:
     # --- display layer (does not alter the underlying analysis) ---
     min_term_messages: int = 2         # WA_MIN_TERM_MESSAGES: hide terms occurring in fewer messages
     top_k_default: int = 15            # WA_TOP_K_DEFAULT
+    # --- analysis option (OFF by default; the default analysis is English-stopwords only) ---
+    indic_stopwords: bool = False      # WA_INDIC_STOPWORDS: also remove a hand-written Hindi/Marathi function-word list
 
     @property
     def max_upload_bytes(self) -> int:
@@ -38,6 +40,9 @@ class AppConfig:
             if raw is None or raw == "":
                 continue
             try:
+                if f.type is bool:
+                    values[f.name] = raw.strip().lower() in ("1", "true", "yes", "on")
+                    continue
                 values[f.name] = f.type(raw) if callable(f.type) else float(raw)
             except (TypeError, ValueError):
                 continue                                   # ignore malformed overrides

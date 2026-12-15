@@ -369,3 +369,22 @@ PENDING
   The dashboard says exactly that and never "mixed Hindi-English". Script Mix remains script composition, not language identification.
 * Scripts other than Latin and Devanagari (for example Gujarati, Tamil, Arabic) are counted as "other script".
 * Tokens now lose edge punctuation of any Unicode category (including the Devanagari danda), which affects Key Terms through the shared vocabulary.
+
+## Addendum: optional Hindi/Marathi function-word list (opt-in)
+
+The design above keeps **English-only** stopwords, and that remains the default: with the option off, every output table is
+identical to the committed `results/sample/` tables (checked by `tests/test_indic_stopwords.py`).
+
+An **optional** list can be switched on (`--indic-stopwords` on `scripts/run_full_pipeline.py`, `WA_INDIC_STOPWORDS=1`, or the
+sidebar checkbox, which applies to the next upload). What it is, and what it is not:
+
+* **What:** `src/stopwords_indic.py`, about 200 very frequent Hindi/Marathi function words (pronouns, postpositions, auxiliaries,
+  conjunctions, question words) in Devanagari and common romanised spellings.
+* **Not a validated resource:** it is hand-written, not taken from a published corpus or list, and not measured against any
+  gold standard. No recall or accuracy figure is claimed; words it misses still appear in rankings, and romanised spellings vary.
+* **Precision over coverage:** a word is left out when it is also an English word, a likely name or a content word in chats
+  (`hi`, `main`, `jo`, `tab`, `mat`, `pan`, `kal`, `aaj`, `abhi`, `bas`). A test fails if one of them is added.
+* **Scope:** it only changes `tokens_no_stopwords`, so unigrams, TF-IDF and Key Terms change together (the Key Terms cross-check
+  still runs against the same list). Bigrams/trigrams, Script Mix and all conversation counts are unaffected (tested).
+* **Traceability:** a run that used the list writes `stopword_mode.txt`, and the TF-IDF metadata names the list in `vocabulary`.
+

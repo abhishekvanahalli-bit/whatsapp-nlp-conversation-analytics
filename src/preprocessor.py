@@ -4,19 +4,23 @@ Parses a bracketed WhatsApp .txt export (default: the fictional data/sample_chat
 validated pandas DataFrame, adds date/time features, and applies baseline
 (non-aggressive) text cleaning + whitespace tokenization + stopword removal.
 
-Supported export format (and ONLY this format):
+Supported export formats (and ONLY these):
 
+  Bracketed style (the development export, iOS-style conventions):
     [M/D/YY, H:MM:SS AM/PM] Sender: message          (user rows)
     [M/D/YY, H:MM:SS AM/PM] - system text            (system rows, "- " style)
     [M/D/YY, H:MM:SS AM/PM] system text              (system rows without a sender)
     optional untimed first line (encryption notice), continuation lines
 
-Dates are read as Month/Day/Year. The format assumptions were confirmed on the
-development export and are exercised by synthetic fixtures in tests/fixtures/
-(including iOS-style conventions such as invisible marks before the bracket and
-sender-less system lines). Android "date, time - Sender: text" exports, 24-hour
-clocks, timestamps without seconds, 4-digit years and Day/Month dates are NOT
-supported (docs/supported_formats.md).
+  Android style (added later; verified on fictional fixtures only):
+    M/D/YY, H:MM AM/PM - Sender: message             (12-hour clock, seconds optional)
+    M/D/YYYY, HH:MM - Sender: message                (24-hour clock, 2- or 4-digit year)
+    M/D/YY, H:MM AM/PM - system text                 (no "Sender: ")
+
+Dates are read as Month/Day/Year in both styles. An Android line is converted to the same canonical
+date_str ("M/D/YY") and time_str ("H:MM:SS AM/PM") as a bracketed line, so every later check
+(Month/Day/Year validation, timeline, weekday table) behaves identically. Day/Month dates are NOT
+supported and are rejected by the pipeline, never guessed (docs/supported_formats.md).
 """
 
 import re
@@ -35,6 +39,55 @@ DEFAULT_CHAT_PATH = PROJECT_ROOT / "data" / "sample_chat.txt"   # fictional; a p
 LINE_START_RE = re.compile(
     r"^\[(\d{1,2})/(\d{1,2})/(\d{2}), (\d{1,2}):(\d{2}):(\d{2})\s?([AP]M)\] (.*)$"
 )
+
+# Android style: "M/D/YY, H:MM[:SS][ AM/PM] - rest" (no brackets). The clock may be 12-hour (AM/PM present) or
+# 24-hour (AM/PM absent); the year has two or four digits. Android versions differ in the separator before
+# AM/PM (space or narrow no-break space) and in the case of am/pm, both accepted here.
+ANDROID_LINE_START_RE = re.compile(
+    r"^(\d{1,2})/(\d{1,2})/(\d{4}|\d{2}), (\d{1,2}):(\d{2})(?::(\d{2}))?\s?([AaPp][Mm])? - (.*)$"
+)
+
+
+def match_line_start(line, android=False):
+    """Match a timestamped line start and return (mm, dd, yy, hh, minute, ss, meridiem, rest), or None.
+
+    Both styles return the SAME canonical shape ("M/D/YY" and 12-hour "H:MM:SS AM/PM" pieces), so the rest of
+    the pipeline does not need to know which style a file used. Android values that cannot be converted
+    safely (hour out of range, a four-digit year outside 2000-2099) are not treated as a line start."""
+    if not android:
+        return LINE_START_RE.match(line)
+    m = ANDROID_LINE_START_RE.match(line)
+    if not m:
+        return None
+    mm, dd, year, hh, minute, ss, meridiem, rest = m.groups()
+    if len(year) == 4:
+        if not year.startswith("20"):
+            return None
+        year = year[2:]
+    hour = int(hh)
+    if meridiem:
+        if not 1 <= hour <= 12:
+            return None
+        meridiem = meridiem.upper()
+    else:
+        if hour > 23:
+            return None
+        meridiem = "AM" if hour < 12 else "PM"
+        hh = str(hour % 12 or 12)
+    if int(minute) > 59 or (ss is not None and int(ss) > 59):
+        return None
+    return _Canonical((mm, dd, year, hh, minute, ss or "00", meridiem, rest))
+
+
+class _Canonical:
+    """Minimal stand-in for a regex match (the parser only calls .groups())."""
+
+    def __init__(self, groups):
+        self._groups = groups
+
+    def groups(self):
+        return self._groups
+
 
 # Confirmed: system/notification lines use "] - <text>" (space-hyphen-space),
 # never "Sender: message". This must be checked BEFORE splitting on ": ",
@@ -136,12 +189,17 @@ def parse_chat(filepath=DEFAULT_CHAT_PATH):
     while raw_lines and raw_lines[-1] == "":        # the file's final newline is not part of the last message
         raw_lines.pop()
 
+    # A file is read in ONE style: Android only when it has more Android-style line starts than bracketed ones.
+    stripped_lines = [ln.lstrip(_INVISIBLE_CHARS) for ln in raw_lines]
+    android = (sum(1 for ln in stripped_lines if match_line_start(ln, True))
+               > sum(1 for ln in stripped_lines if LINE_START_RE.match(ln)))
+
     entries = []
     parsing_failures = []
     current = None
 
     for idx, raw_line in enumerate(raw_lines):
-        match = LINE_START_RE.match(raw_line.lstrip(_INVISIBLE_CHARS))
+        match = match_line_start(stripped_lines[idx], android)
         if match:
             if current is not None:
                 entries.append(current)

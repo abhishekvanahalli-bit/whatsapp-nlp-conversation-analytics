@@ -2,7 +2,7 @@
 
 Outputs of the analysis pipeline.
 
-* `results/sample/` (committed): the 26 output files produced from the fictional `data/sample_chat.txt` with
+* `results/sample/` (committed): the 28 output files produced from the fictional `data/sample_chat.txt` with
   `python scripts/run_full_pipeline.py --input data/sample_chat.txt --out results/sample`. They show the exact output
   format. Some of them (`processed_chat.csv`, `analysis_corpus.csv`, `tfidf_terms_by_message.csv`, `key_terms.csv`)
   are INTERNAL tables that contain message text or terms; they are safe here only because the chat is fictional.

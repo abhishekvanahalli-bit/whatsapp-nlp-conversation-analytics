@@ -11,7 +11,9 @@ afterwards, whether the run succeeds or fails.
 Supported input: the bracketed WhatsApp export format the parser was validated
 on, "[M/D/YY, H:MM:SS AM/PM] Sender: message" (system lines "[...] - text" or
 "[...] text" without a sender, optional untimed first line, continuation lines,
-invisible marks before the bracket). Nothing else is claimed (docs/supported_formats.md).
+invisible marks before the bracket), and the Android style "M/D/YY, H:MM AM/PM - Sender: message"
+(12- or 24-hour clock, 2- or 4-digit year; fictional fixtures only). Nothing else is claimed
+(docs/supported_formats.md).
 Dates are read as Month/Day/Year (the parser's interpretation). When the date order
 cannot be determined from the data a warning says so; Day/Month exports are rejected.
 Timestamps are as recorded in the export and the time zone is unverified.
@@ -33,6 +35,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import conversation_analytics as ca  # noqa: E402
 from csv_io import read_csv_typed  # noqa: E402
 import key_terms as kt  # noqa: E402
+import emoji_analysis as em  # noqa: E402
 import ngram_analysis as ng  # noqa: E402
 import preprocessor as pp  # noqa: E402
 import script_mix_analysis as sm  # noqa: E402
@@ -52,6 +55,7 @@ STAGES = (
     "TF-IDF",
     "Script Mix",
     "Key Terms",
+    "Emoji analysis",
     "Conversation analytics",
     "Privacy filter and load results",
     "Clean up",
@@ -65,6 +69,7 @@ LOADABLE_CSV = tuple(n for n in ca.OUTPUT_FILES if n.endswith(".csv")) + (
     "ngram_trigrams.csv", "ngram_script_diagnostics.csv",
     "tfidf_top_terms.csv", "tfidf_variant_comparison.csv",
     "script_mix_summary.csv", "script_mixing_stats.csv", "key_terms.csv",
+    "emoji_counts.csv", "emoji_summary.csv",
 )
 FORBIDDEN_COLUMNS = frozenset({"sender", "message", "clean_message", "text_masked", "tokens",
                                "tokens_no_stopwords", "line_start", "line_end"})
@@ -145,7 +150,8 @@ def post_validate(df, failures, config):
         raise UserFacingError(
             "unsupported_format",
             "This does not look like a supported WhatsApp export. Expected lines such as "
-            "'[M/D/YY, H:MM:SS AM/PM] Name: message'. Other export styles are not supported yet.")
+            "'[M/D/YY, H:MM:SS AM/PM] Name: message' or '3/10/25, 9:05 AM - Name: message'. "
+            "Other export styles are not supported yet.")
     date_parts = df.loc[stamped_mask, "date_str"].astype(str).str.split("/", expand=True)
     max_first, max_second = int(date_parts[0].astype(int).max()), int(date_parts[1].astype(int).max())
     if max_first > 12 and max_second > 12:
@@ -163,7 +169,7 @@ def post_validate(df, failures, config):
         raise UserFacingError(
             "dates_invalid",
             "Timestamps were found but none could be read. This app reads dates as Month/Day/Year "
-            "with a 12-hour clock (AM/PM).")
+            "with a 12-hour (AM/PM) or 24-hour clock.")
     if len(df) > config.max_parsed_rows:
         raise UserFacingError(
             "too_many_rows", f"The chat has more parsed rows than the configured limit "
@@ -295,11 +301,12 @@ def run_pipeline(data, filename, config=DEFAULT_CONFIG, progress=None, run_dir_f
         seconds[STAGES[2]] = time.perf_counter() - t
 
         steps = (
-            (3, lambda: ng.run_analysis(processed, run_dir)),
+            (3, lambda: ng.run_analysis(processed, run_dir, indic_stopwords=config.indic_stopwords)),
             (4, lambda: tf.run_tfidf(processed, run_dir, run_dir)),
             (5, lambda: sm.run_script_mix(processed, run_dir, run_dir)),
             (6, lambda: kt.run_key_terms(processed, run_dir, run_dir)),
-            (7, lambda: ca.run_analytics(processed, run_dir, run_dir)),
+            (7, lambda: em.run_emoji(processed, run_dir)),
+            (8, lambda: ca.run_analytics(processed, run_dir, run_dir)),
         )
         for i, fn in steps:
             t = stage(i)
@@ -319,11 +326,11 @@ def run_pipeline(data, filename, config=DEFAULT_CONFIG, progress=None, run_dir_f
                     "Your file was not stored.") from None
             seconds[STAGES[i]] = time.perf_counter() - t
 
-        t = stage(8)
+        t = stage(9)
         tables, analytics_meta, tfidf_meta = load_approved_outputs(run_dir)
-        seconds[STAGES[8]] = time.perf_counter() - t
+        seconds[STAGES[9]] = time.perf_counter() - t
     finally:
-        say(9, STAGES[9])
+        say(10, STAGES[10])
         remove_run_dir(run_dir)
 
     if analytics_meta.get("limited_result"):

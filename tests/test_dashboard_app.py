@@ -211,14 +211,15 @@ def test_overview_has_kpi_cards_charts_and_key_findings():
     assert "sentiment" in text.lower() and "No sentiment, emotion" in text   # scope statement: not implemented
 
 
-def test_nlp_insights_has_six_tabs_with_script_mix_and_key_terms():
+def test_nlp_insights_has_seven_tabs_with_script_mix_key_terms_and_emoji():
     at = new_app(loaded_manager()).run()
     at.sidebar.radio[0].set_value("NLP Insights").run()
     assert not at.exception
-    assert [t.label for t in at.tabs] == ["Unigrams", "Bigrams", "Trigrams", "TF-IDF", "Script Mix", "Key Terms"]
+    assert [t.label for t in at.tabs] == ["Unigrams", "Bigrams", "Trigrams", "TF-IDF", "Script Mix", "Key Terms", "Emoji"]
     text = rendered_text(at)
     assert "describes the writing systems" in text and "does not identify languages" in text
     assert "Key-term coverage measures how many distinct messages contain a term" in text
+    assert "Which emoji occur in the text messages" in text and "no sentiment or emotion is inferred" in text.lower()
     assert "language detection" not in text.lower().replace("no language detection is performed", "")
 
 

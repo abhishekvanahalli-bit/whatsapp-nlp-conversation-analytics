@@ -1,0 +1,12 @@
+3/10/2025, 09:00 - Messages and calls are end-to-end encrypted. No one outside of this chat, not even WhatsApp, can read or listen to them.
+3/10/2025, 09:05 - Alex Demo: good morning everyone
+3/10/2025, 09:06 - Sam Sample: morning! are we meeting at the ground today
+3/10/2025, 09:07 - Alex Demo: yes at five, please bring the details
+3/10/2025, 09:09 - Sam Sample: <Media omitted>
+3/10/2025, 12:05 - Alex Demo: lunch break, call me later
+3/10/2025, 12:30 - Sam Sample: sure, will call after lunch
+3/11/2025, 20:15 - Alex Demo: the match was great, thanks for coming
+3/11/2025, 23:58 - Sam Sample: good night
+3/12/2025, 00:02 - Alex Demo: good night, see you tomorrow
+3/13/2025, 18:40 - Alex Demo: reminder: practice at six, please join
+3/13/2025, 18:41 - Sam Sample: ok will join

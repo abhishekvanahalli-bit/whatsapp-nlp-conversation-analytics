@@ -10,6 +10,7 @@ Start with the first group; the others are design and research notes kept as the
 | [`final_audit_fixes.md`](final_audit_fixes.md) | Problems found by the master audit, the fix and regression test for each, expected differences in results |
 | [`final_verification.md`](final_verification.md) | What was tested and how: generalisation matrix, analytical validity, privacy, performance, clean install, reproducible run, browser review |
 | [`project_freeze.md`](project_freeze.md) | Frozen scope, module map, final test status, limitations |
+| [`emoji_design.md`](emoji_design.md) | The emoji analysis added after the freeze: what is counted, how emoji are recognised, limits |
 | [`dashboard_implementation.md`](dashboard_implementation.md) | How the dashboard is built, including the final light redesign and the theme image |
 
 ## Design notes (written during development)

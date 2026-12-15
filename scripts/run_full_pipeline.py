@@ -55,11 +55,14 @@ def main(argv=None):
     ap.add_argument("--input", type=Path, default=DEFAULT_INPUT, help="WhatsApp .txt export (default: data/sample_chat.txt)")
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT, help="output directory (default: results/latest, ignored by Git)")
     ap.add_argument("--summary", action="store_true", help="print aggregate counts when finished")
+    ap.add_argument("--indic-stopwords", action="store_true",
+                    help="also remove the optional hand-written Hindi/Marathi function-word list (default: English only)")
     args = ap.parse_args(argv)
     if not args.input.exists():
         ap.error(f"input file not found: {args.input}")
     args.out.mkdir(parents=True, exist_ok=True)
-    df, failures, seconds = run_all_steps(args.input, args.out, progress=lambda name: print(f"  {name} ..."))
+    df, failures, seconds = run_all_steps(args.input, args.out, progress=lambda name: print(f"  {name} ..."),
+                                         indic_stopwords=args.indic_stopwords)
     print(f"done in {sum(seconds.values()):.1f}s; parsing failures: {len(failures)}; outputs in {args.out}")
     if args.summary:
         print(json.dumps(summarise(args.out), indent=2))

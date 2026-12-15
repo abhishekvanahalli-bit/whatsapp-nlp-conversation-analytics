@@ -261,6 +261,26 @@ def weekday_figure(table):
     return _base(fig, 240)
 
 
+def emoji_figure(table, top_k):
+    """Most used emoji: total occurrences (all messages) next to occurrences when each unique text counts once."""
+    if table.empty:
+        return _empty("No emoji found in the text messages.")
+    top = table.sort_values(["occurrences_all", "messages_containing", "emoji"],
+                            ascending=[False, False, True]).head(top_k)
+    labels = [f"{e}  {n}".strip() if n else e for e, n in zip(top["emoji"], top["name"].fillna(""))]
+    fig = go.Figure()
+    for column, name, colour in (("occurrences_all", "All messages (repeats included)", SERIES_ALL),
+                                 ("occurrences_unique", "Unique texts only", SERIES_UNIQUE)):
+        fig.add_trace(go.Bar(
+            y=labels, x=top[column].astype(int), name=name, orientation="h",
+            marker=dict(color=colour, line=dict(color=SURFACE, width=1.5)),
+            hovertemplate="%{y}<br>" + name + ": %{x}<extra></extra>"))
+    fig.update_layout(barmode="group", bargap=0.3, bargroupgap=0.08)
+    fig.update_yaxes(autorange="reversed")
+    fig.update_xaxes(title_text="Occurrences")
+    return _base(fig, max(280, 46 * len(top) + 110))
+
+
 def key_terms_compact_figure(table, top_k=6):
     """Single-series coverage bars (distinct messages containing each term) for narrow overview cards."""
     if table.empty:

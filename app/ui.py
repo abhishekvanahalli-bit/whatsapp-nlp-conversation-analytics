@@ -155,6 +155,7 @@ STAGE_LABELS = {
     "TF-IDF": "Running NLP analysis: TF-IDF",
     "Script Mix": "Running NLP analysis: Script Mix",
     "Key Terms": "Running NLP analysis: Key Terms",
+    "Emoji analysis": "Running NLP analysis: emoji",
     "Conversation analytics": "Running conversation analytics",
     "Privacy filter and load results": "Applying the privacy filter and preparing the dashboard",
     "Clean up": "Deleting temporary files",
@@ -166,10 +167,10 @@ ERROR_HELP = {
     "empty": "The file has no content. Export the chat again and check that the exported file is not empty.",
     "too_large": "Upload a smaller export, or raise the configured upload limit if you run the app yourself.",
     "not_utf8": "Export the chat again as a plain text file (UTF-8).",
-    "unsupported_format": "Only the bracketed export style is supported, for example "
-                          "`[3/10/25, 9:05:00 AM] Name: message`. Other export styles are not supported yet. "
+    "unsupported_format": "Supported export styles: `[3/10/25, 9:05:00 AM] Name: message` and the Android style "
+                          "`3/10/25, 9:05 AM - Name: message` (Month/Day/Year). Other styles are not supported yet. "
                           "You can try the synthetic demo chat to see the expected format.",
-    "dates_invalid": "Check that the export uses month/day/year dates and a 12-hour clock with AM/PM.",
+    "dates_invalid": "Check that the export uses month/day/year dates and a 12-hour (AM/PM) or 24-hour clock.",
     "too_many_rows": "This chat is larger than the configured analysis limit. Try a shorter export.",
     "too_many_messages": "This chat is larger than the configured analysis limit. Try a shorter export.",
     "parse_failed": "Try the synthetic demo chat to confirm the app works, then check the export format.",
@@ -381,8 +382,8 @@ def empty_dashboard(cta):
         st.subheader("Expected file format")
         st.code("[3/10/25, 9:05:00 AM] Alex Demo: Welcome everyone\n"
                 "[3/10/25, 9:06:30 AM] Sam Sample: Thanks for adding me", language="text")
-        st.caption("Only this bracketed .txt export is supported (dates read as Month/Day/Year, 12-hour clock). "
-                   "Other export styles are not supported yet.")
+        st.caption("This bracketed style and the Android style `3/10/25, 9:05 AM - Name: message` are supported "
+                   "(dates read as Month/Day/Year; 12- or 24-hour clock). Other export styles are not supported yet.")
     with right, panel("empty-privacy"):
         st.subheader("Privacy")
         st.markdown(

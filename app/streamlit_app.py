@@ -10,6 +10,7 @@ deleted afterwards; only the current successful run is kept, in this session's
 memory.
 """
 
+import dataclasses
 import sys
 from pathlib import Path
 
@@ -83,8 +84,15 @@ with st.sidebar:
 
     ui.sidebar_label("Upload chat")
     upload = st.file_uploader("Exported chat (.txt)", type=["txt"], label_visibility="collapsed",
-                              help=f"Bracketed WhatsApp .txt export. Limit {config.max_upload_mb:g} MB.")
+                              help=f"WhatsApp .txt export (bracketed or Android style). Limit {config.max_upload_mb:g} MB.")
     st.caption("A WhatsApp export as a .txt file. Processed for this session only.")
+    indic = st.checkbox("Also remove common Hindi/Marathi words", value=manager.config.indic_stopwords,
+                        help="Optional, off by default. Adds a small hand-written list of Hindi/Marathi function words "
+                             "(Devanagari and romanised) to the English stopwords. Not validated. Applies to the next "
+                             "upload or demo load.")
+    if indic != manager.config.indic_stopwords:
+        manager.config = dataclasses.replace(manager.config, indic_stopwords=indic)
+    config = manager.config
     if st.button("Load synthetic demo", help="Invented sample data; no real chat is used.",
                  use_container_width=True):
         submit(build_demo_chat().encode("utf-8"), DEMO_FILENAME)
@@ -147,8 +155,8 @@ with st.sidebar:
         st.caption("The raw upload is not stored after the run. Only anonymised aggregate tables are held "
                    "in this session. Sender names, phone numbers, links and message text are not shown. "
                    "Words in the NLP tab may include names; single-message terms are hidden by default "
-                   "(a precaution, not complete PII detection). Only the bracketed WhatsApp .txt export "
-                   "format is supported; other export styles are not.")
+                   "(a precaution, not complete PII detection). Only the bracketed and the Android-style WhatsApp "
+                   ".txt export formats are supported; other export styles are not.")
 
 # -------------------------------------------------------------------- main ---
 if manager.last_error is not None:
@@ -161,7 +169,7 @@ if manager.last_error is not None:
 
 def upload_cta():
     st.file_uploader("Upload a WhatsApp .txt export", type=["txt"], key="main_upload", label_visibility="collapsed",
-                     help=f"Bracketed WhatsApp .txt export. Limit {config.max_upload_mb:g} MB.")
+                     help=f"WhatsApp .txt export (bracketed or Android style). Limit {config.max_upload_mb:g} MB.")
     if st.button("Load synthetic demo", key="main_demo", use_container_width=True,
                  help="Invented sample data; no real chat is used."):
         submit(build_demo_chat().encode("utf-8"), DEMO_FILENAME)

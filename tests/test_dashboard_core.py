@@ -66,8 +66,8 @@ def test_not_a_chat_is_unsupported_format():
 
 
 def test_other_export_style_is_unsupported_not_claimed():
-    android = b"9/13/26, 2:12 PM - Ann: hello there\n9/13/26, 2:13 PM - Bob: hi\n"
-    assert fail_code(android) == "unsupported_format"
+    dotted = b"9/13/26, 2:12 p.m. - Ann: hello there\n9/13/26, 2:13 p.m. - Bob: hi\n"     # Android style with dotted a.m./p.m.
+    assert fail_code(dotted) == "unsupported_format"
 
 
 def test_day_month_dates_are_rejected_instead_of_misread():
@@ -391,7 +391,8 @@ def test_download_bundle_contains_only_approved_files():
     assert not {n for n in names if n.startswith(("processed_chat", "analysis_corpus", "tfidf_terms_by_message"))}
     # Script Mix and Key Terms were integrated into the dashboard (final polish): +3 files in the bundle
     assert {"script_mix_summary.csv", "script_mixing_stats.csv", "key_terms.csv"} <= names
-    assert len(names) == 1 + 9 + 7 + 3 + 2
+    assert {"emoji_counts.csv", "emoji_summary.csv"} <= names                # emoji analysis: +2 files in the bundle
+    assert len(names) == 1 + 9 + 7 + 3 + 2 + 2
 
 
 def test_demo_data_is_synthetic_and_runs_end_to_end():
