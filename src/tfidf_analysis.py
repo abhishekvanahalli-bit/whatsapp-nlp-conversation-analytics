@@ -40,7 +40,10 @@ from ngram_analysis import (  # noqa: E402  (existing, tested preprocessing laye
     PROCESSED_CSV,
     RESULTS_DIR,
     URL_TOKEN,
+    MODE_ENGLISH,
     build_analysis_corpus,
+    read_stopword_mode,
+    stopwords_from_dir,
     token_script,
 )
 
@@ -269,7 +272,7 @@ def run_tfidf(processed_csv=PROCESSED_CSV, results_dir=RESULTS_DIR, ngram_dir=RE
     """Compute both variants and write the four approved outputs to results_dir.
     Existing files (processed_chat.csv, n-gram outputs) are only read."""
     df = read_csv_typed(processed_csv)
-    docs = build_documents(build_analysis_corpus(df))
+    docs = build_documents(build_analysis_corpus(df, stopwords_from_dir(ngram_dir)))
 
     longs, tops, meta_variants, results = [], {}, {}, {}
     for variant in VARIANTS:
@@ -311,8 +314,10 @@ def run_tfidf(processed_csv=PROCESSED_CSV, results_dir=RESULTS_DIR, ngram_dir=RE
         "formula": {"tf": "raw count", "idf": "ln((1+N)/(1+df)) + 1", "tfidf": "tf * idf",
                     "normalisation": "L2 per non-empty document",
                     "total_tfidf": "sum of L2-normalised tfidf over documents"},
-        "vocabulary": "unigrams; English stopwords (Day 1 list) removed; <URL>/<PHONE> excluded; "
-                      "no Marathi/Hindi stopword list",
+        "vocabulary": ("unigrams; English stopwords (Day 1 list) removed; <URL>/<PHONE> excluded; "
+                       "no Marathi/Hindi stopword list" if read_stopword_mode(ngram_dir) == MODE_ENGLISH else
+                       "unigrams; English stopwords (Day 1 list) plus the optional hand-written Hindi/Marathi list "
+                       "(src/stopwords_indic.py, not validated) removed; <URL>/<PHONE> excluded"),
         "N_definition": "total documents in selected corpus, empty documents included",
         "variants": meta_variants,
         "top10_overlap_between_variants": round(len(a10 & u10) / TOP_K, 4),

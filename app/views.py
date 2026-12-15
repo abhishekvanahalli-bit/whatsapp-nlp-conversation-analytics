@@ -378,10 +378,12 @@ def render_nlp(run, config):
             "How often each word occurs in the text messages.",
             "Each message is split into words; counts are added over all messages (repeats included) and "
             "again over unique texts only. Placeholders for links and phone numbers are counted as tokens, "
-            "and English stopwords are removed unless switched on.",
+            "and English stopwords are removed unless switched on (plus the optional Hindi/Marathi list if it was "
+            "enabled in the sidebar before the upload).",
             "It shows the vocabulary and how much of it comes from repeated messages.",
-            "Small samples give unstable rankings. Only English stopwords are removed, so Devanagari function "
-            "words can rank highly (see the script note below).")
+            "Small samples give unstable rankings. By default only English stopwords are removed, so Devanagari "
+            "function words can rank highly (see the script note below); the optional Hindi/Marathi list in the "
+            "sidebar reduces this, but it is hand-written and not validated.")
         _script_note(display)
 
     with tab_bi:
@@ -474,7 +476,7 @@ def render_nlp(run, config):
             "and ignored. A message is classed by the scripts of its words. A script alternation is a place where "
             "neighbouring words use different scripts.",
             "It shows how mixed the writing systems are, which matters for interpreting the word counts and for "
-            "English-only stopword removal.",
+            "stopword removal (English only by default).",
             "Script is not language: Devanagari may be Marathi or Hindi, and Latin may be English or romanised text. "
             "No language detection is performed. Counts are small and the mixed-script messages can be similar to one another.")
 
@@ -497,10 +499,11 @@ def render_nlp(run, config):
             "The number of distinct (unique) messages that contain each term, next to how often the term occurs in total.",
             "For each term, messages are counted once however many times the term appears in them, and identical "
             "messages are counted once. Terms are ranked by this coverage, then alphabetically. The terms are the "
-            "same ones used for TF-IDF: English stopwords, links and phone numbers are excluded.",
+            "same ones used for TF-IDF: English stopwords (and the optional Hindi/Marathi list, if enabled), links and "
+            "phone numbers are excluded.",
             "A term can be frequent only because one message was repeated or because a word recurs inside one "
             "message; coverage shows whether it is spread across different messages.",
-            "Small samples; only English stopwords are removed; terms in only one message are hidden by the privacy "
+            "Small samples; by default only English stopwords are removed; terms in only one message are hidden by the privacy "
             "filter; this is a ranking of existing counts, not a topic model.")
     ui.footer_note()
 

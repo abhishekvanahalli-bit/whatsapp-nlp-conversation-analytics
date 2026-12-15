@@ -26,7 +26,7 @@ class RunManager:
 
     def submit(self, data, filename, progress=None):
         """Process an upload. Returns 'unchanged', 'replaced' or 'failed'."""
-        key = (hashlib.sha256(data).hexdigest(), str(filename))
+        key = (hashlib.sha256(data).hexdigest(), str(filename), self.config.indic_stopwords)
         if key == self._last_attempt_key:
             return "unchanged"                       # rerun with the same file: do nothing
         self._last_attempt_key = key

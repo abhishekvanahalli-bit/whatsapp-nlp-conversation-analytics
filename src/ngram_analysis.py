@@ -18,8 +18,9 @@ Design decisions:
 - N-grams are generated PER MESSAGE, never across message boundaries.
 - Bigrams/trigrams use the raw token sequence (stopwords kept) to preserve true
   adjacency; only the unigram "content" view drops stopwords.
-- Stopwords: the Day 1 English list only. No Marathi list is added on purpose;
-  script_diagnostics() measures the resulting mixed-language effect.
+- Stopwords: the Day 1 English list only, by default. script_diagnostics() measures the resulting
+  mixed-language effect. An OPTIONAL hand-written Hindi/Marathi function-word list (stopwords_indic.py,
+  not validated) can be added with `stopwords=` / --indic-stopwords; it is off unless asked for.
 """
 
 import re
@@ -32,6 +33,26 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from csv_io import read_csv_typed  # noqa: E402
 from preprocessor import STOPWORDS, normalise_punctuation, strip_token_edges  # noqa: E402  (Day 1 helpers)
+from stopwords_indic import HINDI_MARATHI_STOPWORDS  # noqa: E402
+
+STOPWORD_MODE_FILE = "stopword_mode.txt"
+MODE_ENGLISH, MODE_INDIC = "english", "english+hindi_marathi"
+
+
+def stopwords_for(indic=False):
+    """The stopword set for a run: English only (default) or English plus the optional Hindi/Marathi list."""
+    return STOPWORDS | HINDI_MARATHI_STOPWORDS if indic else STOPWORDS
+
+
+def stopwords_from_dir(results_dir):
+    """The stopword set the n-gram step used for the outputs in `results_dir` (TF-IDF and Key Terms reuse it)."""
+    return stopwords_for(read_stopword_mode(results_dir) == MODE_INDIC)
+
+
+def read_stopword_mode(results_dir):
+    """Which list a finished n-gram step used (English only when the marker file is absent)."""
+    path = Path(results_dir) / STOPWORD_MODE_FILE
+    return path.read_text(encoding="utf-8").strip() if path.exists() else MODE_ENGLISH
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 PROCESSED_CSV = PROJECT_ROOT / "results" / "processed_chat.csv"
@@ -119,10 +140,10 @@ def analysis_tokenize(clean_message):
     return tokens
 
 
-def remove_stopwords(tokens):
-    """Set-membership filtering with the Day 1 English list (placeholders are
+def remove_stopwords(tokens, stopwords=STOPWORDS):
+    """Set-membership filtering with the Day 1 English list by default (placeholders are
     never in it, so they survive)."""
-    return [t for t in tokens if t not in STOPWORDS]
+    return [t for t in tokens if t not in stopwords]
 
 
 def anonymize_senders(senders):
@@ -135,14 +156,14 @@ def anonymize_senders(senders):
     return [mapping[s] for s in senders]
 
 
-def build_analysis_corpus(df):
+def build_analysis_corpus(df, stopwords=STOPWORDS):
     """Analysis-only view of the conversational rows. Does not modify df."""
     rows = get_conversational_rows(df)
     out = pd.DataFrame({"line_start": rows["line_start"].values})
     out["sender_anon"] = anonymize_senders(rows["sender"].tolist())
     out["is_forwarded"] = rows["is_forwarded"].values  # metadata kept, marker not in text
     out["tokens"] = [analysis_tokenize(m) for m in rows["clean_message"]]
-    out["tokens_no_stopwords"] = out["tokens"].apply(remove_stopwords)
+    out["tokens_no_stopwords"] = out["tokens"].apply(lambda t: remove_stopwords(t, stopwords))
     out["text_masked"] = out["tokens"].apply(" ".join)
     # identical masked text == same message text (e.g. the six invite messages
     # differ only in link id, which masking removes)
@@ -223,13 +244,13 @@ def token_script(token):
     return "other"  # digits, emoji, symbols
 
 
-def script_diagnostics(token_lists):
-    """How much of each script does English stopword removal remove?
+def script_diagnostics(token_lists, stopwords=STOPWORDS):
+    """How much of each script does stopword removal (English list by default) remove?
     Shows the mixed-language effect without inventing a Marathi list."""
     before, after = Counter(), Counter()
     for tokens in token_lists:
         before.update(token_script(t) for t in tokens)
-        after.update(token_script(t) for t in remove_stopwords(tokens))
+        after.update(token_script(t) for t in remove_stopwords(tokens, stopwords))
     rows = []
     for script in ("latin", "devanagari", "placeholder", "other"):
         b, a = before[script], after[script]
@@ -239,9 +260,10 @@ def script_diagnostics(token_lists):
 
 
 # ------------------------------------------------------------------ driver ---
-def run_analysis(processed_csv=PROCESSED_CSV, results_dir=RESULTS_DIR):
+def run_analysis(processed_csv=PROCESSED_CSV, results_dir=RESULTS_DIR, indic_stopwords=False):
     df = read_csv_typed(processed_csv)
-    corpus = build_analysis_corpus(df)
+    stopwords = stopwords_for(indic_stopwords)
+    corpus = build_analysis_corpus(df, stopwords)
     raw, content = corpus["tokens"].tolist(), corpus["tokens_no_stopwords"].tolist()
 
     tables = {
@@ -250,9 +272,11 @@ def run_analysis(processed_csv=PROCESSED_CSV, results_dir=RESULTS_DIR):
         "bigrams": ngram_table(raw, 2),
         "trigrams": ngram_table(raw, 3),
     }
-    diag = script_diagnostics(raw)
+    diag = script_diagnostics(raw, stopwords)
 
     results_dir = Path(results_dir)
+    if indic_stopwords:                                 # marker only when the optional list was used
+        (results_dir / STOPWORD_MODE_FILE).write_text(MODE_INDIC, encoding="utf-8")
     corpus.assign(tokens=corpus["tokens"].apply(" ".join),
                   tokens_no_stopwords=corpus["tokens_no_stopwords"].apply(" ".join)
                   ).to_csv(results_dir / "analysis_corpus.csv", index=False, encoding="utf-8")

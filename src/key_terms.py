@@ -51,6 +51,7 @@ from ngram_analysis import (  # noqa: E402  (existing, tested analysis layer)
     PROCESSED_CSV,
     RESULTS_DIR,
     build_analysis_corpus,
+    stopwords_from_dir,
     token_script,
 )
 
@@ -118,7 +119,7 @@ def run_key_terms(processed_csv=PROCESSED_CSV, results_dir=RESULTS_DIR, tables_d
     unigrams = read_csv_typed(src / "ngram_unigrams.csv")
     table = build_key_terms(tfidf, unigrams)
 
-    corpus = build_analysis_corpus(read_csv_typed(processed_csv))
+    corpus = build_analysis_corpus(read_csv_typed(processed_csv), stopwords_from_dir(src))
     cov_all, cov_unique = coverage_from_corpus(corpus)
     mismatches = [t for t, u, a in zip(table["term"], table["unique_texts_containing"], table["messages_containing"])
                   if cov_unique.get(t, 0) != u or cov_all.get(t, 0) != a]

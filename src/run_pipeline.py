@@ -298,7 +298,7 @@ def run_pipeline(data, filename, config=DEFAULT_CONFIG, progress=None, run_dir_f
         seconds[STAGES[2]] = time.perf_counter() - t
 
         steps = (
-            (3, lambda: ng.run_analysis(processed, run_dir)),
+            (3, lambda: ng.run_analysis(processed, run_dir, indic_stopwords=config.indic_stopwords)),
             (4, lambda: tf.run_tfidf(processed, run_dir, run_dir)),
             (5, lambda: sm.run_script_mix(processed, run_dir, run_dir)),
             (6, lambda: kt.run_key_terms(processed, run_dir, run_dir)),

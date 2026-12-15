@@ -24,9 +24,10 @@ import tfidf_analysis as tf  # noqa: E402
 STEPS = ("parse and preprocess", "n-grams", "TF-IDF", "Script Mix", "Key Terms", "conversation analytics")
 
 
-def run_all_steps(chat_path, out_dir, progress=None):
+def run_all_steps(chat_path, out_dir, progress=None, indic_stopwords=False):
     """Run all steps. Returns (dataframe, parsing_failures, seconds_per_step). `out_dir` must exist.
-    progress(step_name) is called before each step."""
+    progress(step_name) is called before each step. indic_stopwords=True also removes the optional
+    hand-written Hindi/Marathi function-word list (default: English stopwords only)."""
     say = progress or (lambda name: None)
     out_dir = Path(out_dir)
     seconds = {}
@@ -41,7 +42,7 @@ def run_all_steps(chat_path, out_dir, progress=None):
     df, failures = timed(STEPS[0], lambda: pp.build_dataset(chat_path))
     processed = out_dir / "processed_chat.csv"
     pp.save_processed_csv(df, processed)
-    timed(STEPS[1], lambda: ng.run_analysis(processed, out_dir))
+    timed(STEPS[1], lambda: ng.run_analysis(processed, out_dir, indic_stopwords=indic_stopwords))
     timed(STEPS[2], lambda: tf.run_tfidf(processed, out_dir, out_dir))
     timed(STEPS[3], lambda: sm.run_script_mix(processed, out_dir, out_dir))
     timed(STEPS[4], lambda: kt.run_key_terms(processed, out_dir, out_dir))
