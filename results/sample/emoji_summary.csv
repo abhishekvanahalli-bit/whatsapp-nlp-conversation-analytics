@@ -1,0 +1,9 @@
+metric,value
+text_messages,143
+unique_texts,44
+messages_with_emoji,12
+unique_texts_with_emoji,5
+emoji_only_messages,10
+emoji_occurrences_all,15
+emoji_occurrences_unique_texts,6
+distinct_emoji,5

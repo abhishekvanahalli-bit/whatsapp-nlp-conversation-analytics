@@ -46,7 +46,7 @@ def test_every_fixture_runs_the_whole_pipeline(name):
     assert comp[("parsed_rows", "header")] + comp[("parsed_rows", "system")] + comp[("parsed_rows", "user")] == r.info["n_rows"]
     assert not any(rp.FORBIDDEN_COLUMNS & set(t.columns) for t in r.tables.values())
     names = zipfile.ZipFile(io.BytesIO(build_bundle(r, 2, False))).namelist()           # download builds for every kind of chat
-    assert len(names) == 22 and not any(n.startswith(("processed_chat", "analysis_corpus")) for n in names)
+    assert len(names) == 24 and not any(n.startswith(("processed_chat", "analysis_corpus")) for n in names)
 
 
 @pytest.mark.parametrize("name,count", sorted(EXPECTED_PARTICIPANTS.items()))

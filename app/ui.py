@@ -155,6 +155,7 @@ STAGE_LABELS = {
     "TF-IDF": "Running NLP analysis: TF-IDF",
     "Script Mix": "Running NLP analysis: Script Mix",
     "Key Terms": "Running NLP analysis: Key Terms",
+    "Emoji analysis": "Running NLP analysis: emoji",
     "Conversation analytics": "Running conversation analytics",
     "Privacy filter and load results": "Applying the privacy filter and preparing the dashboard",
     "Clean up": "Deleting temporary files",

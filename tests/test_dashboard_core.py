@@ -391,7 +391,8 @@ def test_download_bundle_contains_only_approved_files():
     assert not {n for n in names if n.startswith(("processed_chat", "analysis_corpus", "tfidf_terms_by_message"))}
     # Script Mix and Key Terms were integrated into the dashboard (final polish): +3 files in the bundle
     assert {"script_mix_summary.csv", "script_mixing_stats.csv", "key_terms.csv"} <= names
-    assert len(names) == 1 + 9 + 7 + 3 + 2
+    assert {"emoji_counts.csv", "emoji_summary.csv"} <= names                # emoji analysis: +2 files in the bundle
+    assert len(names) == 1 + 9 + 7 + 3 + 2 + 2
 
 
 def test_demo_data_is_synthetic_and_runs_end_to_end():

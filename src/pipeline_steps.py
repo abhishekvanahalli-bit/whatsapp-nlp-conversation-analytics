@@ -4,7 +4,7 @@ tables) to a chosen directory. Used by scripts/run_full_pipeline.py (reproducibl
 tests. The dashboard uses run_pipeline.py instead, which runs the same modules in a temporary directory and
 loads only the anonymised tables.
 
-    parse -> preprocess -> n-grams -> TF-IDF -> Script Mix -> Key Terms -> conversation analytics
+    parse -> preprocess -> n-grams -> TF-IDF -> Script Mix -> Key Terms -> conversation analytics -> emoji
 
 No calculation lives here; each step is the module's own run function.
 """
@@ -15,13 +15,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import conversation_analytics as ca  # noqa: E402
+import emoji_analysis as em  # noqa: E402
 import key_terms as kt  # noqa: E402
 import ngram_analysis as ng  # noqa: E402
 import preprocessor as pp  # noqa: E402
 import script_mix_analysis as sm  # noqa: E402
 import tfidf_analysis as tf  # noqa: E402
 
-STEPS = ("parse and preprocess", "n-grams", "TF-IDF", "Script Mix", "Key Terms", "conversation analytics")
+STEPS = ("parse and preprocess", "n-grams", "TF-IDF", "Script Mix", "Key Terms", "conversation analytics",
+         "emoji analysis")
 
 
 def run_all_steps(chat_path, out_dir, progress=None, indic_stopwords=False):
@@ -47,4 +49,5 @@ def run_all_steps(chat_path, out_dir, progress=None, indic_stopwords=False):
     timed(STEPS[3], lambda: sm.run_script_mix(processed, out_dir, out_dir))
     timed(STEPS[4], lambda: kt.run_key_terms(processed, out_dir, out_dir))
     timed(STEPS[5], lambda: ca.run_analytics(processed, out_dir, out_dir))
+    timed(STEPS[6], lambda: em.run_emoji(processed, out_dir))
     return df, failures, seconds

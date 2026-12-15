@@ -20,6 +20,8 @@ README = """Anonymised results from the WhatsApp NLP dashboard (one run).
 - ngram_*.csv, tfidf_*.csv / tfidf_run_metadata.json, key_terms.csv: aggregate word and phrase tables.
   Terms that occur in only one message are hidden unless you chose to show them. This is a precaution,
   not complete PII detection.
+- emoji_counts.csv / emoji_summary.csv: which emoji occur and how often (all messages and unique texts); descriptive
+  only, no sentiment is inferred from an emoji.
 - script_mix_*.csv: how many messages are written in Latin script only, Devanagari only, or both (script
   composition; it does not identify languages).
 
@@ -34,7 +36,7 @@ ANALYTICS_TABLES = ("analytics_row_composition", "analytics_metadata_counts", "a
                     "analytics_text_length_summary")
 NLP_TABLES = ("ngram_unigrams", "ngram_unigrams_with_stopwords", "ngram_bigrams", "ngram_trigrams",
               "ngram_script_diagnostics", "tfidf_top_terms", "tfidf_variant_comparison",
-              "script_mix_summary", "script_mixing_stats", "key_terms")
+              "script_mix_summary", "script_mixing_stats", "key_terms", "emoji_counts", "emoji_summary")
 
 
 def build_bundle(run, min_messages=2, show_single_message_terms=False):

@@ -360,8 +360,8 @@ def render_nlp(run, config):
     _no_text_info(run)
 
     top_k = ctl_b.slider("Terms to show", 5, 30, config.top_k_default, key="top_k")
-    tab_uni, tab_bi, tab_tri, tab_tfidf, tab_script, tab_key = st.tabs(
-        ["Unigrams", "Bigrams", "Trigrams", "TF-IDF", "Script Mix", "Key Terms"])
+    tab_uni, tab_bi, tab_tri, tab_tfidf, tab_script, tab_key, tab_emoji = st.tabs(
+        ["Unigrams", "Bigrams", "Trigrams", "TF-IDF", "Script Mix", "Key Terms", "Emoji"])
 
     with tab_uni:
         _note("Unigrams are individual tokens (words). The chart compares total occurrences across all messages "
@@ -505,6 +505,39 @@ def render_nlp(run, config):
             "message; coverage shows whether it is spread across different messages.",
             "Small samples; by default only English stopwords are removed; terms in only one message are hidden by the privacy "
             "filter; this is a ranking of existing counts, not a topic model.")
+
+    with tab_emoji:
+        _note("Which emoji occur in the text messages. Each emoji is counted over all messages and again over unique "
+              "texts only, so the effect of repeated messages stays visible.")
+        emoji_table, emoji_summary = display["emoji_counts"], display["emoji_summary"]
+        if emoji_table.empty:
+            st.caption("No emoji were found in the text messages.")
+        else:
+            metrics = dict(zip(emoji_summary["metric"], emoji_summary["value"]))
+            ui.mini_stats([("Text messages", metrics["text_messages"]),
+                           ("With emoji", metrics["messages_with_emoji"]),
+                           ("Emoji-only messages", metrics["emoji_only_messages"]),
+                           ("Distinct emoji", metrics["distinct_emoji"]),
+                           ("Emoji occurrences", metrics["emoji_occurrences_all"])])
+            _chart(charts.emoji_figure(emoji_table, top_k), "nlp_emoji")
+            ui.interpret("Where the blue bar (all messages) is much longer than the orange bar (unique texts), the "
+                         "emoji mostly comes from repeated messages.")
+            with st.expander("Emoji table"):
+                show = emoji_table.sort_values(["occurrences_all", "messages_containing", "emoji"],
+                                               ascending=[False, False, True]).head(top_k)
+                _show(show[["emoji", "name", "occurrences_all", "occurrences_unique", "messages_containing",
+                            "repetition_ratio"]].rename(columns={
+                                "emoji": "Emoji", "name": "Name", "occurrences_all": "All messages",
+                                "occurrences_unique": "Unique texts", "messages_containing": "Messages containing it",
+                                "repetition_ratio": "Repetition ratio"}))
+        ui.explain(
+            "How often each emoji occurs in the text messages, and how many messages contain it.",
+            "Emoji are found with a rule over Unicode ranges (skin tones, joined sequences, flags and keycaps are "
+            "recognised; ordinary symbols such as stars or check marks are not). A heart typed with and without the "
+            "emoji variation selector is one emoji. Media, deleted and system rows are never counted.",
+            "It shows which emoji are used and whether a few repeated messages account for them.",
+            "Descriptive only: no sentiment or emotion is inferred from an emoji. Small samples; the same emoji can "
+            "look different on different devices, and a newer emoji may not be recognised.")
     ui.footer_note()
 
 

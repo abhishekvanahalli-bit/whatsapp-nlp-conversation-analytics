@@ -35,6 +35,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import conversation_analytics as ca  # noqa: E402
 from csv_io import read_csv_typed  # noqa: E402
 import key_terms as kt  # noqa: E402
+import emoji_analysis as em  # noqa: E402
 import ngram_analysis as ng  # noqa: E402
 import preprocessor as pp  # noqa: E402
 import script_mix_analysis as sm  # noqa: E402
@@ -54,6 +55,7 @@ STAGES = (
     "TF-IDF",
     "Script Mix",
     "Key Terms",
+    "Emoji analysis",
     "Conversation analytics",
     "Privacy filter and load results",
     "Clean up",
@@ -67,6 +69,7 @@ LOADABLE_CSV = tuple(n for n in ca.OUTPUT_FILES if n.endswith(".csv")) + (
     "ngram_trigrams.csv", "ngram_script_diagnostics.csv",
     "tfidf_top_terms.csv", "tfidf_variant_comparison.csv",
     "script_mix_summary.csv", "script_mixing_stats.csv", "key_terms.csv",
+    "emoji_counts.csv", "emoji_summary.csv",
 )
 FORBIDDEN_COLUMNS = frozenset({"sender", "message", "clean_message", "text_masked", "tokens",
                                "tokens_no_stopwords", "line_start", "line_end"})
@@ -302,7 +305,8 @@ def run_pipeline(data, filename, config=DEFAULT_CONFIG, progress=None, run_dir_f
             (4, lambda: tf.run_tfidf(processed, run_dir, run_dir)),
             (5, lambda: sm.run_script_mix(processed, run_dir, run_dir)),
             (6, lambda: kt.run_key_terms(processed, run_dir, run_dir)),
-            (7, lambda: ca.run_analytics(processed, run_dir, run_dir)),
+            (7, lambda: em.run_emoji(processed, run_dir)),
+            (8, lambda: ca.run_analytics(processed, run_dir, run_dir)),
         )
         for i, fn in steps:
             t = stage(i)
@@ -322,11 +326,11 @@ def run_pipeline(data, filename, config=DEFAULT_CONFIG, progress=None, run_dir_f
                     "Your file was not stored.") from None
             seconds[STAGES[i]] = time.perf_counter() - t
 
-        t = stage(8)
+        t = stage(9)
         tables, analytics_meta, tfidf_meta = load_approved_outputs(run_dir)
-        seconds[STAGES[8]] = time.perf_counter() - t
+        seconds[STAGES[9]] = time.perf_counter() - t
     finally:
-        say(9, STAGES[9])
+        say(10, STAGES[10])
         remove_run_dir(run_dir)
 
     if analytics_meta.get("limited_result"):
